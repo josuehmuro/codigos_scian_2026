@@ -1,0 +1,24 @@
+{
+ "modelo": "Qwen/Qwen3-Embedding-0.6B",
+ "nombres": 119964,
+ "capas": 14,
+ "rango": 16,
+ "epocas": 1,
+ "lote": 64,
+ "lr": 0.0002,
+ "lr_salidas": 0.001,
+ "beta": 0.5,
+ "dispositivo": "xpu",
+ "minutos": 32.2,
+ "validacion_salidas_lineales": {
+  "1": {
+   "macro_f1": 0.744
+  },
+  "2": {
+   "macro_f1": 0.651
+  },
+  "3": {
+   "macro_f1": 0.507
+  }
+ }
+}

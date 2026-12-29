@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nn_scian: el giro de un negocio según su nombre</title>
+<meta name="description" content="Modelos de lenguaje que clasifican los negocios del DENUE en el SCIAN a partir de su nombre.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="letrero">
+  <div class="ancho">
+    <p class="proyecto">nn_scian</p>
+    <h1>¿A qué se dedica un negocio, si solo sabemos su nombre?</h1>
+    <p class="entrada">Tres modelos asignan el código SCIAN de 1, 2 y 3 dígitos a los <span data-cifra="establecimientos"></span> establecimientos del DENUE (<span data-cifra="corte"></span>) usando únicamente cómo se llaman.</p>
+  </div>
+</header>
+
+<main class="ancho">
+  <section id="probar" hidden>
+    <h2>Prueba un nombre</h2>
+    <form id="consulta">
+      <label for="nombre">Nombre del negocio</label>
+      <div class="campo">
+        <input id="nombre" name="nombre" maxlength="300" autocomplete="off" required placeholder="Carnicería El Torito">
+        <button type="submit">Clasificar</button>
+      </div>
+      <div class="opciones">
+        <fieldset><legend>Dígitos</legend><div class="grupo" id="digitos"></div></fieldset>
+        <label>Modelo <select id="modelo"></select></label>
+      </div>
+    </form>
+    <div id="respuesta" aria-live="polite"></div>
+  </section>
+
+  <section id="modelos">
+    <h2>Qué modelo acierta más</h2>
+    <p>Las barras miden el macro-F1: el promedio del F1 de todos los códigos, donde pesa igual un código con 60 nombres que uno con 450,000. La línea marca el intervalo de 95 %. Todos se evalúan con los mismos nombres, que ninguno vio al entrenar. Los n-gramas se entrenaron con todos los nombres de entrenamiento; Qwen, BETO y «misma muestra», solo con una parte.</p>
+    <div class="grupo" data-nivel="modelos"></div>
+    <div class="grafica" id="g_modelos"></div>
+    <details><summary>Ver tabla</summary><div class="tabla" id="t_modelos"></div></details>
+  </section>
+
+  <section id="certeza">
+    <h2>Cuándo confiar en la respuesta</h2>
+    <p>Si solo se aceptan las respuestas con certeza alta, se clasifican menos negocios y se acierta más, salvo en el extremo: una certeza casi total no garantiza el acierto. Cada curva usa el modelo elegido para ese número de dígitos.</p>
+    <div class="grafica" id="g_curva"></div>
+    <details><summary>Ver tabla</summary><div class="tabla" id="t_curva"></div></details>
+  </section>
+
+  <section id="codigos">
+    <h2>Código por código</h2>
+    <p>Elige un código para ver sus nombres más comunes y con cuáles se confunde. Certeza es la probabilidad media que el modelo da a sus respuestas; si supera a la precisión, el modelo está más seguro de lo que debería.</p>
+    <div class="grupo" data-nivel="codigos"></div>
+    <div class="dos">
+      <div class="tabla alta" id="t_codigos"></div>
+      <aside id="ficha"></aside>
+    </div>
+  </section>
+
+  <section id="nombres">
+    <h2>Lo que un nombre no dice</h2>
+    <p id="texto_nombres"></p>
+    <div class="dos iguales">
+      <div><h3>Los más comunes</h3><div class="tabla alta" id="t_comunes"></div></div>
+      <div><h3>Los más ambiguos</h3><div class="tabla alta" id="t_ambiguos"></div></div>
+    </div>
+  </section>
+
+  <section id="metodo">
+    <h2>Cómo se hizo</h2>
+    <dl id="pasos"></dl>
+  </section>
+</main>
+
+<footer class="ancho">
+  <p>Fuentes: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE) y SCIAN México 2023. Proyecto en desarrollo; no es un producto del INEGI.</p>
+</footer>
+<div id="globo" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

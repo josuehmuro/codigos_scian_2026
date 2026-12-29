@@ -1,0 +1,33 @@
+name: nn_scian
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.api
+    image: nn_scian_api
+    restart: unless-stopped
+    environment:
+      OMP_NUM_THREADS: "${HILOS:-6}"
+      PRECARGAR: "${PRECARGAR:-1}"
+    volumes:
+      - ../models:/app/models:ro
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/salud', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      start_period: 120s
+      start_interval: 2s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.web
+    image: nn_scian_web
+    restart: unless-stopped
+    ports:
+      - "${PUERTO:-6050}:80"
+    volumes:
+      # Resultados nuevos (p10) visibles al recargar, sin reconstruir la imagen.
+      - ../frontend/datos:/usr/share/nginx/html/datos:ro

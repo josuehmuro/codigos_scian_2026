@@ -1,0 +1,8 @@
+*
+!config/config.yaml
+!config/nginx.conf
+!data/scian.json
+!deployment/requirements_api.txt
+!frontend
+!src/nn_scian
+**/__pycache__

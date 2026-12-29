@@ -1,0 +1,217 @@
+\documentclass[11pt,letterpaper]{article}
+\pdfsuppressptexinfo=-1
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\decimalpoint
+\usepackage[margin=1.25in]{geometry}
+\usepackage{amsmath,array,booktabs,graphicx,float}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{5pt}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}}
+\input{cifras}
+
+\title{\textsc{Resumen de resultados\\ Clasificación de negocios en el SCIAN\\ a partir de su nombre}}
+\author{Josue Hazael Muro Díaz}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introducción}
+
+El presente proyecto estudia si el nombre de un negocio basta para asignarle su código del Sistema de Clasificación Industrial de América del Norte (SCIAN). Se usa el Directorio Estadístico Nacional de Unidades Económicas (DENUE) de noviembre de 2026, con \cEstablecimientos{} establecimientos, y se predicen tres niveles: el primer dígito, los dos primeros (sector) y los tres primeros (subsector).
+
+De cada establecimiento solo se usa el nombre (\texttt{nom\_estab}). La descripción de la actividad se deja fuera, pues equivale a la respuesta. A los nombres se les quitan acentos, puntuación y la leyenda «SIN NOMBRE», que aparece en \cSinNombre{} registros (\cPctSinNombre). Tras esta limpieza quedan \cNombres{} nombres distintos.
+
+\subsection{Construcción de la base}
+
+El script \texttt{p01\_descargar.py} guarda los archivos originales del INEGI junto con su dirección, fecha y \texttt{sha256}; \texttt{p02\_construir\_base.py} genera dos bases:
+
+\begin{enumerate}
+  \item[1)] \texttt{denue.parquet}: un renglón por establecimiento, con su identificador del DENUE y el archivo del que proviene.
+  \item[2)] \texttt{entrenamiento.parquet}: un renglón por cada par de nombre y código de tres dígitos.
+\end{enumerate}
+
+La partición se hace por nombre: \cEntrenamiento{} nombres para entrenamiento, \cValidacion{} para validación y \cPrueba{} para prueba. Un nombre repetido cae siempre en el mismo conjunto, por lo que toda evaluación es con nombres que el modelo no ha visto. Cada nombre pesa 1; si tiene varios códigos, el peso se reparte según su frecuencia.
+
+\subsection{Desbalance}
+
+La figura \ref{fig:desbalance} muestra el número de establecimientos por sector. El comercio al por menor (46) concentra más de 40\,\% del directorio. A tres dígitos el desbalance es mayor, y los códigos \cExcluidos{} se excluyen de ese nivel por tener menos de 50 nombres distintos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.86\textwidth]{desbalance}
+  \caption{Establecimientos por código de dos dígitos.}
+  \label{fig:desbalance}
+\end{figure}
+
+Por ello la métrica principal es el macro-$F_1$, que promedia el $F_1$ de las $K$ clases sin importar su tamaño:
+\[
+  \text{macro-}F_1 = \frac{1}{K}\sum_{c=1}^{K} \frac{2\,P_c\,R_c}{P_c + R_c},
+\]
+con $P_c$ la precisión y $R_c$ la exhaustividad del código $c$. En el entrenamiento cada clase se pondera con $w_c \propto n_c^{-\beta}$, donde $n_c$ es su frecuencia; $\beta = 0$ no corrige el desbalance y $\beta = 1$ lo compensa por completo.
+
+\section{Modelos}
+
+\begin{itemize}
+  \item \textbf{Siempre el más común.} Referencia: asigna a todo nombre el código más frecuente.
+  \item \textbf{N-gramas.} Clasificador lineal de rango bajo sobre fragmentos de 2 a 4 letras y palabras, con todos los nombres de entrenamiento.
+  \item \textbf{BETO.} BERT en español con ajuste fino completo, con \cNombresBeto{} nombres.
+  \item \textbf{Qwen ajustado + red.} Representaciones vectoriales de \texttt{Qwen3-Embedding-0.6B} con ajuste fino LoRA (\cNombresQwen{} nombres) y, sobre ellas, una red neuronal en PyTorch para cada nivel (\cMuestraEnt{} nombres).
+\end{itemize}
+
+Qwen y BETO usan una muestra estratificada por código de tres dígitos, con cuota proporcional a $\sqrt{n_c}$, por límites de cómputo. Los hiperparámetros de los n-gramas (\cPruebasNgramas{} pruebas) y de las redes (\cPruebasRed{} por nivel) se buscaron con \texttt{hyperopt}, maximizando el macro-$F_1$ de validación; los de los dos ajustes finos se fijaron de antemano. Las tablas \ref{tab:hiper_ngramas} y \ref{tab:hiper_red} muestran los valores elegidos.
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{minipage}[t]{.36\textwidth}\centering
+    \caption{Hiperparámetros de los n-gramas.}\label{tab:hiper_ngramas}
+    \input{tablas/hiper_ngramas}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.6\textwidth}\centering
+    \caption{Hiperparámetros de las redes sobre Qwen.}\label{tab:hiper_red}
+    \input{tablas/hiper_red}
+  \end{minipage}
+\end{table}
+
+\section{Resultados}
+
+\subsection{Comparación de modelos}
+
+Los modelos se comparan con los mismos \cMuestraPru{} nombres de prueba. La muestra es estratificada y cada nombre se expande a la población, por lo que las métricas representan a todo el conjunto de prueba. El modelo de cada nivel se elige con el macro-$F_1$ de validación; aquí se reporta el de prueba.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{modelos}
+  \caption{Macro-$F_1$ en prueba con su intervalo de 95\,\%. En azul, el modelo elegido.}
+  \label{fig:modelos}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Desempeño en prueba. En negritas, el modelo elegido en cada nivel.}
+  \label{tab:modelos}
+  \input{tablas/modelos}
+\end{table}
+
+De la tabla \ref{tab:modelos} se observa lo siguiente:
+
+\begin{enumerate}
+  \item[1)] Los n-gramas entrenados con todos los nombres son el mejor modelo en los tres niveles, con macro-$F_1$ de \cMacroUno, \cMacroDos{} y \cMacroTres. Aciertan el código de tres dígitos en \cExactitudTres{} de los nombres, y en \cTopTresTres{} el código correcto está entre las tres primeras opciones.
+  \item[2)] Con la misma muestra de \cMuestraEnt{} nombres el orden se invierte: Qwen supera a los n-gramas en macro-$F_1$ en los tres niveles, y BETO lo hace con claridad a tres dígitos. La ventaja de los n-gramas viene de la cantidad de datos, no del tipo de modelo.
+  \item[3)] BETO tiene la mayor exactitud balanceada, es decir, recupera mejor los códigos raros, a cambio de asignarlos de más.
+\end{enumerate}
+
+Falta saber si Qwen y BETO conservarían esa ventaja al entrenarse con todos los nombres, lo que requiere un equipo con más capacidad de cómputo.
+
+\subsection{Certeza por código}
+
+La certeza es la probabilidad que el modelo asigna a su respuesta. Para cada código se compara su promedio con la precisión observada mediante la razón
+\[
+  \rho_c = \frac{\text{certeza media}_c}{P_c}.
+\]
+Si $\rho_c > 1$ el modelo está más seguro de lo que debería; si $\rho_c < 1$, es más cauto de lo necesario.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Resultados por código de un dígito.}
+  \label{tab:codigos_1}
+  \input{tablas/codigos_1}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Los ocho códigos de tres dígitos con mayor $F_1$ y los ocho con menor.}
+  \label{tab:codigos_3}
+  \input{tablas/codigos_3}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.6\textwidth]{certeza}
+  \caption{Certeza media y precisión de cada código de tres dígitos. Sobre la diagonal, el modelo es cauto; debajo, está demasiado seguro.}
+  \label{fig:certeza}
+\end{figure}
+
+Las tablas \ref{tab:codigos_1} y \ref{tab:codigos_3} y la figura \ref{fig:certeza} muestran que en los códigos comunes el modelo es cauto, mientras que en varios de los raros sucede lo contrario. Los códigos 437 y 483 nunca se predicen bien; cada uno tiene menos de 400 establecimientos.
+
+La figura \ref{fig:curva} muestra qué pasa si solo se aceptan respuestas a partir de cierta certeza. A tres dígitos, con una certeza de al menos 50\,\% se clasifica \cCoberturaMediaTres{} de los nombres con \cExactitudMediaTres{} de exactitud. El resto puede enviarse a revisión con las tres opciones más probables. En el extremo izquierdo la exactitud baja: una certeza casi total no garantiza el acierto, por lo que no conviene usar umbrales muy altos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.72\textwidth]{curva}
+  \caption{Exactitud según la proporción de nombres que se decide clasificar.}
+  \label{fig:curva}
+\end{figure}
+
+\subsection{Confusiones}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.74\textwidth]{confusion}
+  \caption{Matriz de confusión a dos dígitos. Cada renglón suma 1.}
+  \label{fig:confusion}
+\end{figure}
+
+La confusión más frecuente entre códigos grandes es la del comercio al por mayor (43) con el comercio al por menor (46): el nombre dice qué se vende, pero no a quién. Lo mismo ocurre con las manufacturas (31, 32 y 33), que suelen vender lo que producen. El código 55 casi nunca se recupera, pues tiene 465 establecimientos en todo el directorio.
+
+\section{Nombres}
+
+\subsection{Nombres más comunes}
+
+La certeza de un nombre es la proporción de sus establecimientos que tiene el código más frecuente. No depende de ningún modelo y limita la exactitud que se puede alcanzar.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Los quince nombres más comunes.}
+  \label{tab:comunes}
+  \input{tablas/comunes}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Certeza según cuántos establecimientos comparten el nombre.}
+  \label{tab:repeticion}
+  \input{tablas/repeticion}
+\end{table}
+
+La mayoría de los nombres aparece una sola vez, por lo que su certeza es 100\,\% por construcción. Solo \cPctVarios{} de los nombres tiene más de un código de tres dígitos, pero entre ellos hay algunos muy comunes, como «CARPINTERIA», que se reparte entre la industria de la madera (321) y la fabricación de muebles (337).
+
+\subsection{Nombres ambiguos}
+
+La tabla \ref{tab:ambiguos} reúne nombres que no alcanzan para decidir el código, sin importar el modelo.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Nombres con menor certeza entre los que tienen al menos 500 establecimientos.}
+  \label{tab:ambiguos}
+  \input{tablas/ambiguos}
+\end{table}
+
+\subsection{Nombres por sector}
+
+La tabla \ref{tab:nombres_codigo} ordena los sectores por su número de establecimientos. Solo incluye nombres que comparten al menos 20 establecimientos.
+
+\begin{table}[!htbp]
+  \centering\footnotesize
+  \caption{Nombres más comunes de cada código de dos dígitos.}
+  \label{tab:nombres_codigo}
+  \input{tablas/nombres_codigo}
+\end{table}
+
+\section{Conclusiones}
+
+El nombre basta para asignar el primer dígito en \cExactitudUno{} de los casos y los tres primeros en \cExactitudTres. Los errores se concentran en códigos con pocos establecimientos y en pares que comparten vocabulario, como mayoreo y menudeo.
+
+Hay tres limitaciones importantes:
+
+\begin{enumerate}
+  \item[1)] Qwen y BETO se entrenaron con \cMuestraEnt{} de los \cEntrenamiento{} nombres disponibles, y sus hiperparámetros de ajuste fino no se buscaron.
+  \item[2)] El código del DENUE se toma como verdadero, por lo que sus errores de captura cuentan como errores del modelo.
+  \item[3)] El SCIAN no define un nivel de un dígito; ese nivel agrupa sectores solo por su numeración.
+\end{enumerate}
+
+\end{document}
