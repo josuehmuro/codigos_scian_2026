@@ -31,7 +31,11 @@ class Codificador(nn.Module):
         self.salidas = nn.ModuleList([nn.Linear(self.base.config.hidden_size, n) for n in n_clases]).to(disp)
 
     def tokenizar(self, nombres):
-        return self.tokenizador([n.lower() for n in nombres], truncation=True, max_length=MAX_TOKENS)["input_ids"]
+        tokens = []
+        for i in range(0, len(nombres), 50000):  # por partes: con millones de nombres no cabe en memoria
+            tokens += self.tokenizador([n.lower() for n in nombres[i:i + 50000]], truncation=True,
+                                       max_length=MAX_TOKENS)["input_ids"]
+        return tokens
 
     def vector(self, ids):
         # Lotes del mismo largo: sin relleno no hace falta mascara. Qwen resume en el ultimo token, BETO en [CLS].
@@ -59,7 +63,9 @@ def a_tensor(tokens, indices, disp):
     return torch.tensor([tokens[i] for i in indices], dtype=torch.long).to(disp)
 
 
-def ajustar(modelo, tokens, ys, peso, pesos_clases, disp, epocas, lote, lr, lr_salidas, semilla, avisar=None):
+def ajustar(modelo, tokens, ys, peso, pesos_clases, disp, epocas, lote, lr, lr_salidas, semilla, avisar=None,
+            punto=None, cada=1000):
+    """Con `punto`, guarda el avance en ese archivo cada `cada` pasos; si ya existe, continua desde ahi."""
     rng = np.random.default_rng(semilla)
     modelo.train()
     base = [p for p in modelo.base.parameters() if p.requires_grad]
@@ -70,13 +76,26 @@ def ajustar(modelo, tokens, ys, peso, pesos_clases, disp, epocas, lote, lr, lr_s
     agenda = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda i: min((i + 1) / calienta, max(0.0, (len(plan) - i) / max(1, len(plan) - calienta))))
     wc = [torch.from_numpy(w).to(disp) for w in pesos_clases]
-    acum, hechos = 0.0, 0
-    for i, g in enumerate(plan):
+    ajustables = [p for grupo in opt.param_groups for p in grupo["params"]]
+    media = disp == "cuda" and torch.cuda.is_bf16_supported(including_emulation=False)
+    hechos, inicio = 0, 0
+    if punto and punto.exists():
+        e = torch.load(punto, map_location="cpu", weights_only=True)
+        inicio = e["paso"]
+        with torch.no_grad():
+            for p, q in zip(ajustables, e["pesos"], strict=True):
+                p.copy_(q)
+        opt.load_state_dict(e["opt"])
+        agenda.load_state_dict(e["agenda"])
+        print(f"continua en el paso {inicio}/{len(plan)}", flush=True)
+    for i, g in enumerate(plan[inicio:], inicio):
         w = torch.from_numpy(peso[g]).to(disp)
         perdida = 0
-        for z, y, c in zip(modelo(a_tensor(tokens, g, disp)), ys, wc):
+        with torch.autocast(disp, torch.bfloat16, enabled=media):
+            salidas = modelo(a_tensor(tokens, g, disp))
+        for z, y, c in zip(salidas, ys, wc):
             yy = torch.from_numpy(y[g]).to(disp)
-            perdida = perdida + (F.cross_entropy(z, yy, weight=c, reduction="none") * w).sum() / lote
+            perdida = perdida + (F.cross_entropy(z.float(), yy, weight=c, reduction="none") * w).sum() / lote
         opt.zero_grad()
         perdida.backward()
         nn.utils.clip_grad_norm_(base, 1.0)
@@ -87,6 +106,11 @@ def ajustar(modelo, tokens, ys, peso, pesos_clases, disp, epocas, lote, lr, lr_s
             torch.xpu.empty_cache()  # comparte la RAM: lo que retiene cada largo de lote le falta al sistema
         if avisar and (i + 1) % 25 == 0:
             avisar(i + 1, len(plan), hechos, float(perdida.detach()) * lote / len(g))
+        if punto and (i + 1) % cada == 0:
+            nuevo = punto.with_suffix(".tmp")
+            torch.save({"paso": i + 1, "pesos": [p.detach().cpu() for p in ajustables], "opt": opt.state_dict(),
+                        "agenda": agenda.state_dict()}, nuevo)
+            nuevo.replace(punto)
     return modelo.eval()
 
 

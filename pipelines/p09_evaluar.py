@@ -3,13 +3,13 @@ import json
 
 import numpy as np
 
-from nn_scian.configuracion import LOGITS, MODELOS, NIVELES, SEMILLA
+from nn_scian.configuracion import LOGITS, LOGITS_EN_USO, MODELOS, NIVELES, NOMBRES, SEMILLA
 from nn_scian.datos import Base
 from nn_scian.metricas import resumen
 from nn_scian.muestras import muestra
 
-MODELOS_COMPARADOS = ("mayoria", "ngramas_muestra", "ngramas", "beto", "qwen")
-SERVIDOS = ("ngramas", "beto", "qwen")
+SERVIDOS = ("ngramas", "beto", "qwen") + (("beto_ampliado", "qwen_ampliado") if NOMBRES else ())
+MODELOS_COMPARADOS = ("mayoria", "ngramas_muestra", *SERVIDOS)
 REMUESTREOS = 200
 
 
@@ -20,7 +20,8 @@ def logits(base, modelo, k, particion, filas):
         y = base.y[k][ent]
         f = np.bincount(y[y >= 0], weights=base.peso[ent][y >= 0], minlength=len(base.clases[k]))
         return np.tile(np.log(f / f.sum()), (len(filas), 1)).astype(np.float32)
-    z = np.load(LOGITS / f"{modelo}_{particion}_{k}.npy", mmap_mode="r")
+    carpeta = LOGITS if modelo.endswith("_ampliado") else LOGITS_EN_USO
+    z = np.load(carpeta / f"{modelo.removesuffix('_ampliado')}_{particion}_{k}.npy", mmap_mode="r")
     if modelo.startswith("ngramas"):
         z = z[np.searchsorted(base.particion[particion], filas)]
     return np.asarray(z, dtype=np.float32)

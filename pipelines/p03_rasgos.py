@@ -2,15 +2,19 @@
 import numpy as np
 from joblib import Parallel, delayed
 
-from nn_scian.configuracion import PROCESADO
+from nn_scian.configuracion import MUESTRAS, NOMBRES, PROCESADO
 from nn_scian.datos import Base
 from nn_scian.muestras import guardar
 from nn_scian.ngramas import rasgos
 
 
 def main():
+    if NOMBRES and (MUESTRAS / "clases.json").exists():
+        return print("la muestra ya existe")
     base = Base()
     guardar(base)
+    if NOMBRES:  # los n-gramas no cambian
+        return
     nombres = base.nombres
     paso = 100_000
     partes = Parallel(n_jobs=6)(delayed(rasgos)(nombres.slice(i, paso).to_pylist())

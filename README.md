@@ -31,6 +31,14 @@ uv run --no-project scripts/ejecutar.py pruebas
 
 Muestras, hiperparámetros y corte del DENUE: `config/config.yaml`.
 
+### Qwen y BETO con más nombres
+
+```bash
+uv run --no-project scripts/ejecutar.py ampliar --nombres 500000   # o: --nombres todos
+```
+
+Para una GPU NVIDIA. Entrena Qwen y BETO, y los compara con los modelos en uso sin tocarlos. Si se interrumpe, la misma orden continúa donde iba. Para empezar de cero, borrar las carpetas `ampliado_N` de `models/` y `data/procesado/`. Lote y puntos de control: `ampliado` en `config/config.yaml`.
+
 ## Copiar a otro equipo
 
 `uv run --no-project scripts/ejecutar.py paquete` genera `nn_scian.zip` con todo menos `.venv` y las bases. En el otro equipo, `datos` las reconstruye y comprueba que sean las que entrenaron los modelos. La página no necesita las bases.

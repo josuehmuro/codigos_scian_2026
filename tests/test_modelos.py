@@ -1,7 +1,9 @@
 import numpy as np
+import pytest
 import torch
+from torch import nn
 
-from nn_scian.codificador import lotes
+from nn_scian.codificador import ajustar, lotes
 from nn_scian.metricas import resumen
 from nn_scian.muestras import _cuotas
 from nn_scian.ngramas import NGramas, juntar, rasgos
@@ -40,3 +42,37 @@ def test_metricas_ignoran_codigos_excluidos():
     z = np.array([[2.0, 0, 0, 0], [0, 2.0, 0, 0], [0, 0, 2.0, 0]])
     m = resumen(y, z, np.ones(3))
     assert m["exactitud"] == 1 and m["macro_f1"] == 1 and m["top3"] == 1
+
+
+def test_cuotas_con_todos_los_nombres():
+    tam = np.array([5, 100, 10000])
+    assert (_cuotas(tam, 10 ** 9, 50, 0.5) == tam).all()
+
+
+class _Minimo(nn.Module):
+    def __init__(self):
+        super().__init__()
+        torch.manual_seed(0)
+        self.base, self.salidas = nn.Embedding(20, 8), nn.ModuleList([nn.Linear(8, 3)])
+
+    def forward(self, ids):
+        return [s(self.base(ids).mean(1)) for s in self.salidas]
+
+
+def test_ajustar_continua_igual_tras_interrupcion(tmp_path):
+    rng = np.random.default_rng(0)
+    tokens = [rng.integers(0, 20, n).tolist() for n in rng.integers(2, 6, 200)]
+    y, peso, punto = rng.integers(0, 3, 200), np.ones(200, np.float32), tmp_path / "punto.pt"
+
+    def entrenar(avisar=None, punto=None):
+        return ajustar(_Minimo(), tokens, [y], peso, [np.ones(3, np.float32)], "cpu", 2, 8, 1e-2, 1e-2, 0, avisar, punto, 10)
+
+    def interrumpir(paso, *_):
+        raise KeyboardInterrupt
+
+    completo = entrenar()
+    with pytest.raises(KeyboardInterrupt):
+        entrenar(interrumpir, punto)
+    assert punto.exists()
+    seguido = entrenar(punto=punto)
+    assert all(torch.equal(a, b) for a, b in zip(completo.state_dict().values(), seguido.state_dict().values()))

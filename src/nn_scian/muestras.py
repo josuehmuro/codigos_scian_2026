@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from nn_scian.configuracion import CFG, NIVELES, PROCESADO, SEMILLA
+from nn_scian.configuracion import CFG, MUESTRAS, NIVELES, SEMILLA
 
 
 def _cuotas(tam, total, minimo, potencia):
@@ -42,18 +42,22 @@ def muestra(base, particion):
 
 def guardar(base):
     """Deja las muestras en disco para no cargar la base completa junto con los modelos grandes."""
+    MUESTRAS.mkdir(parents=True, exist_ok=True)
     for p in CFG["muestra"]:
         filas, factor = muestra(base, p)
-        np.savez(PROCESADO / f"muestra_{p}.npz", nombres=np.array(base.nombres.take(base.fila[filas]).to_pylist()),
+        # En bytes: el texto de numpy ocupa cuatro veces mas.
+        nombres = np.array([s.encode() for s in base.nombres.take(base.fila[filas]).to_pylist()])
+        np.savez(MUESTRAS / f"muestra_{p}.npz", nombres=nombres,
                  peso=(base.peso[filas] * factor).astype(np.float32), **{f"y{k}": base.y[k][filas] for k in NIVELES})
-    (PROCESADO / "clases.json").write_text(json.dumps(base.clases), encoding="utf-8")
+    (MUESTRAS / "clases.json").write_text(json.dumps(base.clases), encoding="utf-8")
 
 
 def clases():
-    return {int(k): v for k, v in json.loads((PROCESADO / "clases.json").read_text(encoding="utf-8")).items()}
+    return {int(k): v for k, v in json.loads((MUESTRAS / "clases.json").read_text(encoding="utf-8")).items()}
 
 
 def cargar(particion, n=None):
     """Nombres, clases por nivel y peso (ya expandido a la poblacion) de una muestra guardada."""
-    d = np.load(PROCESADO / f"muestra_{particion}.npz")
-    return SimpleNamespace(nombres=d["nombres"][:n].tolist(), peso=d["peso"][:n], y={k: d[f"y{k}"][:n] for k in NIVELES})
+    d = np.load(MUESTRAS / f"muestra_{particion}.npz")
+    nombres = [s.decode() if isinstance(s, bytes) else s for s in d["nombres"][:n].tolist()]
+    return SimpleNamespace(nombres=nombres, peso=d["peso"][:n], y={k: d[f"y{k}"][:n] for k in NIVELES})

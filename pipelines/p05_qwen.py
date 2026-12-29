@@ -6,7 +6,7 @@ import torch
 from peft import LoraConfig, get_peft_model
 
 from nn_scian.codificador import Codificador, ajustar, aplicar, dispositivo
-from nn_scian.configuracion import CFG, MODELOS, NIVELES, SEMILLA
+from nn_scian.configuracion import CFG, MODELOS, NIVELES, NOMBRES, SEMILLA
 from nn_scian.datos import pesos_clase
 from nn_scian.metricas import resumen
 from nn_scian.muestras import cargar, clases
@@ -14,6 +14,8 @@ from nn_scian.muestras import cargar, clases
 
 def main():
     cfg, destino = CFG["qwen"], MODELOS / "qwen_ajustado"
+    if NOMBRES and (destino / "ajuste.json").exists():
+        return print("Qwen ya esta entrenado")
     d, cod = cargar("entrenamiento", cfg["nombres"]), clases()
     peso = d.peso / d.peso.mean()
     n_clases = [len(cod[k]) for k in NIVELES]
@@ -27,6 +29,8 @@ def main():
     m.base = get_peft_model(m.base, LoraConfig(
         r=cfg["rango"], lora_alpha=2 * cfg["rango"],
         target_modules=rf"layers\.({capas})\.self_attn\.[qkvo]_proj"))
+    destino.mkdir(parents=True, exist_ok=True)
+    punto = destino / "punto.pt" if NOMBRES else None
     inicio = time.time()
 
     def avisar(paso, pasos, hechos, perdida):
@@ -34,7 +38,7 @@ def main():
 
     ajustar(m, m.tokenizar(d.nombres), ys, peso,
             [pesos_clase(y, peso, c, cfg["beta"]) for y, c in zip(ys, n_clases)], disp, cfg["epocas"], cfg["lote"],
-            cfg["lr"], cfg["lr_salidas"], SEMILLA, avisar)
+            cfg["lr"], cfg["lr_salidas"], SEMILLA, avisar, punto, CFG["ampliado"]["punto_cada"])
 
     minutos = round((time.time() - inicio) / 60, 1)
 
@@ -50,6 +54,8 @@ def main():
         {**cfg, "nombres": len(d.nombres), "minutos": minutos, "dispositivo": disp,
          "validacion_salidas_lineales": revision},
         indent=1), encoding="utf-8")
+    if punto:
+        punto.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

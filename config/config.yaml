@@ -59,6 +59,11 @@ beto:
   lr_salidas: 1.0e-3
   beta: 0.5
 
+# Qwen y BETO con mas nombres en una GPU NVIDIA; lo demas se toma de sus secciones.
+ampliado:
+  lote: 256
+  punto_cada: 1000   # pasos entre puntos de control
+
 resultados:
   # Solo se publican nombres compartidos por al menos estos establecimientos (hay nombres de personas).
   min_establecimientos: 20
