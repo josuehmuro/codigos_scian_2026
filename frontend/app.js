@@ -1,6 +1,6 @@
 const $ = (s, r = document) => r.querySelector(s);
 const NIVELES = [1, 2, 3];
-const MODELOS = { qwen: "Qwen ajustado + red", beto: "BETO", ngramas: "N-gramas", ngramas_muestra: "N-gramas (misma muestra)", mayoria: "Siempre el más común" };
+const MODELOS = { qwen: "Qwen ajustado + red", beto: "BETO", ngramas: "N-gramas", ngramas_muestra: "N-gramas (misma muestra)" };
 const SERIES = ["--serie-1", "--serie-2", "--serie-3"];
 const num = (x) => x.toLocaleString("es-MX");
 const pct = (x, d = 1) => (x == null ? "–" : `${(100 * x).toFixed(d)} %`);

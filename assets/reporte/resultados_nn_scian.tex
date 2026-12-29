@@ -57,7 +57,6 @@ con $P_c$ la precisión y $R_c$ la exhaustividad del código $c$. En el entrenam
 \section{Modelos}
 
 \begin{itemize}
-  \item \textbf{Siempre el más común.} Referencia: asigna a todo nombre el código más frecuente.
   \item \textbf{N-gramas.} Clasificador lineal de rango bajo sobre fragmentos de 2 a 4 letras y palabras, con todos los nombres de entrenamiento.
   \item \textbf{BETO.} BERT en español con ajuste fino completo, con \cNombresBeto{} nombres.
   \item \textbf{Qwen ajustado + red.} Representaciones vectoriales de \texttt{Qwen3-Embedding-0.6B} con ajuste fino LoRA (\cNombresQwen{} nombres) y, sobre ellas, una red neuronal en PyTorch para cada nivel (\cMuestraEnt{} nombres).
