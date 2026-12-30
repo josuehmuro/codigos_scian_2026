@@ -2,7 +2,22 @@
 
 Clasifica negocios del DENUE en el SCIAN (1, 2 y 3 dígitos) a partir de su nombre. Compara n-gramas, BETO y Qwen3-Embedding-0.6B ajustado con una red en PyTorch.
 
-## Ejecutar
+## Usar el clasificador
+
+Requiere [Docker](https://docs.docker.com/get-started/get-docker/) encendido y git; no necesita GPU ni las bases.
+
+```bash
+git clone https://github.com/josuehmuro/codigos_scian_2026.git nn_scian
+cd nn_scian
+curl -fL -o models/ngramas/modelo.pt https://github.com/josuehmuro/codigos_scian_2026/releases/download/ngramas-1/modelo.pt
+docker compose -f deployment/docker-compose.yml up -d --build --wait
+```
+
+Abrir http://localhost:6050. En PowerShell, usar `curl.exe` en lugar de `curl`. Para detenerlo: `docker compose -f deployment/docker-compose.yml down`.
+
+La descarga (256 MB) trae los n-gramas, el modelo elegido. BETO y Qwen se entrenan o se copian a `models/`.
+
+## Entrenar y reproducir
 
 Requiere [uv](https://docs.astral.sh/uv/) (`pip install uv`). Funciona igual en Linux y Windows; instala PyTorch para NVIDIA, Intel o CPU según el equipo (`--equipo` para forzarlo).
 
@@ -51,7 +66,7 @@ Pone en `models/` los Qwen y BETO de esa corrida, rehace los resultados y guarda
 
 ## Página y API con Docker
 
-Requiere los modelos en `models/` (no van en git).
+Usa los modelos que encuentre en `models/`.
 
 ```bash
 docker compose -f deployment/docker-compose.yml up -d --build --wait
