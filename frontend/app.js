@@ -87,6 +87,49 @@ function dibujarModelos() {
     c("F1 ponderado", "f1_ponderado", (v) => v.toFixed(3)), c("Entre los 3 primeros", "top3")], filas);
 }
 
+function dibujarTamanos() {
+  const k = estado.modelos, todos = R.particion.entrenamiento;
+  const filas = R.tamanos.filter((f) => f.nivel === k), ng = R.modelos.find((f) => f.nivel === k && f.modelo === "ngramas");
+  const angosto = innerWidth < 640, A = angosto ? 380 : 900, H = angosto ? 300 : 340, m = { i: 48, d: 20, a: 12, b: 44 };
+  const ics = filas.flatMap((f) => f.prueba.ic_macro_f1), tope = 1.05 * Math.max(...filas.map((f) => f.nombres));
+  const min = Math.floor(Math.min(...ics) * 20) / 20, max = Math.ceil(Math.max(...ics) * 20) / 20;
+  const x = (v) => m.i + v / tope * (A - m.i - m.d), y = (v) => H - m.b - (v - min) / (max - min) * (H - m.a - m.b);
+  const g = svg("svg", { viewBox: `0 0 ${A} ${H}`, role: "img", "aria-label": `Macro-F1 según los nombres de entrenamiento a ${digitos(k)}` });
+  for (let t = min; t < max + 0.001; t += 0.05) {
+    g.append(svg("line", { x1: m.i, x2: A - m.d, y1: y(t), y2: y(t), class: "reja" }),
+      svg("text", { x: m.i - 8, y: y(t) + 4, "text-anchor": "end" }, t.toFixed(2)));
+  }
+  for (const n of new Set(filas.map((f) => f.nombres))) g.append(svg("text", { x: x(n), y: H - m.b + 20, "text-anchor": "middle" }, num(n)));
+  g.append(svg("text", { x: (m.i + A - m.d) / 2, y: H - 4, "text-anchor": "middle" }, "Nombres de entrenamiento"));
+  const linea = svg("line", { x1: m.i, x2: A - m.d, y1: y(ng.prueba.macro_f1), y2: y(ng.prueba.macro_f1), stroke: "var(--serie-1)", "stroke-width": 2, "stroke-dasharray": "6 4" });
+  g.append(linea);
+  const texto = (f, n) => `${MODELOS[f.modelo]}, ${num(n)} nombres: macro-F1 ${f.prueba.macro_f1.toFixed(3)} (${f.prueba.ic_macro_f1.map((v) => v.toFixed(3)).join(" a ")}), exactitud ${pct(f.prueba.exactitud)}`;
+  const zonas = [];
+  ["beto", "qwen"].forEach((modelo, i) => {
+    const color = `var(${SERIES[i + 1]})`, s = filas.filter((f) => f.modelo === modelo), px = (f) => x(f.nombres) + (i ? 5 : -5);
+    for (const f of s) {
+      const [a, b] = f.prueba.ic_macro_f1;
+      g.append(svg("line", { x1: px(f), x2: px(f), y1: y(a), y2: y(b), stroke: color, "stroke-width": 1.5 }));
+    }
+    g.append(svg("path", { fill: "none", stroke: color, "stroke-width": 2, d: s.map((f, j) => `${j ? "L" : "M"}${px(f)} ${y(f.prueba.macro_f1)}`).join("") }));
+    for (const f of s) {
+      g.append(svg("circle", { cx: px(f), cy: y(f.prueba.macro_f1), r: 5, fill: color, stroke: "var(--fondo)", "stroke-width": 2 }));
+      const zona = svg("rect", { x: px(f) - (i ? 5 : 19), y: 0, width: 24, height: H - m.b, fill: "transparent" });
+      conGlobo(zona, texto(f, f.nombres));
+      zonas.push(zona);
+    }
+  });
+  g.append(...zonas);
+  const leyenda = crear("div", { class: "leyenda" }, ...["ngramas", "beto", "qwen"].map((n, i) =>
+    crear("span", {}, crear("i", { style: `background:var(${SERIES[i]})` }), MODELOS[n] + (i ? "" : " (todos los nombres)"))));
+  $("#g_tamanos").replaceChildren(leyenda, g);
+  const c = (t, v) => ({ t, n: true, v });
+  tabla($("#t_tamanos"), [{ t: "Modelo", v: (f) => MODELOS[f.modelo] }, c("Nombres", (f) => num(f.nombres)),
+    c("Macro-F1", (f) => f.prueba.macro_f1.toFixed(3)), c("Intervalo de 95 %", (f) => f.prueba.ic_macro_f1.map((v) => v.toFixed(3)).join(" a ")),
+    c("Exactitud", (f) => pct(f.prueba.exactitud)), c("Exactitud balanceada", (f) => pct(f.prueba.exactitud_balanceada)),
+    c("Entre los 3 primeros", (f) => pct(f.prueba.top3))], [...filas, { ...ng, nombres: todos }]);
+}
+
 function dibujarCurva() {
   const angosto = innerWidth < 640, A = angosto ? 380 : 900, H = angosto ? 300 : 360, m = { i: 48, d: 20, a: 12, b: 44 };
   const todos = NIVELES.flatMap((k) => R.curva[k].map((p) => p.exactitud));
@@ -237,10 +280,10 @@ async function iniciar() {
   for (const k of NIVELES) titulos[k] = Object.fromEntries(R.codigos[k].map((c) => [c.codigo, c.titulo]));
   $("[data-cifra=establecimientos]").textContent = num(R.base.establecimientos);
   $("[data-cifra=corte]").textContent = new Date(`${R.corte}-15`).toLocaleDateString("es-MX", { month: "long", year: "numeric" });
-  botones($("[data-nivel=modelos]"), estado.modelos, (k) => { estado.modelos = k; dibujarModelos(); });
+  botones($("[data-nivel=modelos]"), estado.modelos, (k) => { estado.modelos = k; dibujarModelos(); dibujarTamanos(); });
   botones($("[data-nivel=codigos]"), estado.codigos, (k) => { estado.codigos = k; dibujarCodigos(); });
-  dibujarModelos(); dibujarCurva(); dibujarCodigos(); dibujarNombres(); dibujarMetodo();
+  dibujarModelos(); dibujarTamanos(); dibujarCurva(); dibujarCodigos(); dibujarNombres(); dibujarMetodo();
   let espera;
-  addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(() => { dibujarModelos(); dibujarCurva(); }, 150); });
+  addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(() => { dibujarModelos(); dibujarTamanos(); dibujarCurva(); }, 150); });
 }
 iniciar();

@@ -37,7 +37,7 @@ Muestras, hiperparámetros y corte del DENUE: `config/config.yaml`.
 uv run --no-project scripts/ejecutar.py ampliar --nombres 500000   # o: --nombres todos
 ```
 
-Para una GPU NVIDIA. Entrena Qwen y BETO, y los compara con los modelos en uso sin tocarlos. Si se interrumpe, la misma orden continúa donde iba. Para empezar de cero, borrar las carpetas `ampliado_N` de `models/` y `data/procesado/`. Lote y puntos de control: `ampliado` en `config/config.yaml`.
+Para una GPU NVIDIA. Entrena Qwen y BETO, y los compara con los modelos en uso sin tocarlos. Si se interrumpe, la misma orden continúa donde iba. Para empezar de cero, borrar las carpetas `ampliado_N` de `models/` y `data/procesado/`. Lote y puntos de control: `ampliado` en `config/config.yaml`. Después, `resultados --desde 10` agrega las corridas terminadas a la página y al reporte.
 
 ## Copiar a otro equipo
 

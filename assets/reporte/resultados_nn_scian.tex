@@ -104,7 +104,33 @@ De la tabla \ref{tab:modelos} se observa lo siguiente:
   \item[3)] BETO tiene la mayor exactitud balanceada, es decir, recupera mejor los códigos raros, a cambio de asignarlos de más.
 \end{enumerate}
 
-Falta saber si Qwen y BETO conservarían esa ventaja al entrenarse con todos los nombres, lo que requiere un equipo con más capacidad de cómputo.
+\subsection{Cantidad de nombres de entrenamiento}
+
+Para saber si Qwen y BETO alcanzan a los n-gramas con más datos, se entrenaron con 120{,}000, 500{,}000 y 1{,}000{,}000 de nombres en una tarjeta gráfica NVIDIA. Las tres corridas usan la misma configuración, distinta de la anterior, por lo que sus cifras con 120{,}000 nombres no son idénticas a las de la tabla \ref{tab:modelos}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{tamanos}
+  \caption{Macro-$F_1$ en prueba según los nombres de entrenamiento, con intervalos de 95\,\%.}
+  \label{fig:tamanos}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Desempeño en prueba según los nombres de entrenamiento.}
+  \label{tab:tamanos}
+  \input{tablas/tamanos}
+\end{table}
+
+De la figura \ref{fig:tamanos} y la tabla \ref{tab:tamanos} se observa lo siguiente:
+
+\begin{enumerate}
+  \item[1)] Más nombres mejoran a los dos modelos. A tres dígitos, al pasar de 120{,}000 a 1{,}000{,}000, el macro-$F_1$ de BETO sube de \cBetoMenorTres{} a \cBetoMayorTres{} y el de Qwen, de \cQwenMenorTres{} a \cQwenMayorTres.
+  \item[2)] La mayor parte de la mejora ocurre antes de los 500{,}000 nombres. De ahí al millón todavía suben, entre 0.006 y 0.015 según el modelo y el nivel.
+  \item[3)] Con un millón de nombres ambos alcanzan a los n-gramas, pero no los superan con claridad, pues los intervalos se traslapan en los tres niveles.
+\end{enumerate}
+
+Con un millón de nombres, el macro-$F_1$ de validación elegiría a Qwen a un dígito, a los n-gramas a dos y a BETO a tres. Como en prueba las diferencias no son claras, se conservan los n-gramas en los tres niveles, que son más ligeros. El resto del reporte se refiere a ellos.
 
 \subsection{Certeza por código}
 
@@ -208,7 +234,7 @@ El nombre basta para asignar el primer dígito en \cExactitudUno{} de los casos 
 Hay tres limitaciones importantes:
 
 \begin{enumerate}
-  \item[1)] Qwen y BETO se entrenaron con \cMuestraEnt{} de los \cEntrenamiento{} nombres disponibles, y sus hiperparámetros de ajuste fino no se buscaron.
+  \item[1)] Qwen y BETO se entrenaron con un máximo de 1{,}000{,}000 de los \cEntrenamiento{} nombres disponibles, y sus hiperparámetros de ajuste fino no se buscaron.
   \item[2)] El código del DENUE se toma como verdadero, por lo que sus errores de captura cuentan como errores del modelo.
   \item[3)] El SCIAN no define un nivel de un dígito; ese nivel agrupa sectores solo por su numeración.
 \end{enumerate}

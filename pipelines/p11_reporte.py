@@ -9,6 +9,7 @@ matplotlib.use("pdf")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.ticker import MultipleLocator
 
 from nn_scian.configuracion import CFG, MODELOS, NIVELES, RAIZ
 
@@ -94,6 +95,31 @@ def figura_modelos(r):
     guardar(fig, "modelos")
 
 
+def figura_tamanos(r):
+    fig, ejes = plt.subplots(1, 3, figsize=(6.4, 2.1))
+    for ax, k in zip(ejes, NIVELES):
+        ng = next(f for f in r["modelos"] if f["nivel"] == k and f["modelo"] == "ngramas")["prueba"]["macro_f1"]
+        ax.axhline(ng, color=SERIES[0], lw=1.5, ls=(0, (5, 3)), label="N-gramas (todos los nombres)")
+        for m, color, d in (("beto", SERIES[1], -0.012), ("qwen", SERIES[2], 0.012)):
+            f = [f for f in r["tamanos"] if f["nivel"] == k and f["modelo"] == m]
+            x = [f["nombres"] / 1e6 + d for f in f]
+            y = np.array([f["prueba"]["macro_f1"] for f in f])
+            ic = np.array([f["prueba"]["ic_macro_f1"] for f in f])
+            ax.errorbar(x, y, yerr=abs(ic.T - y), color=color, lw=2, elinewidth=1, marker="o", ms=5, mec="white",
+                        label=NOMBRES[m])
+        ax.set_xlim(0, 1.08)
+        ax.set_xticks([0, 0.5, 1])
+        ax.yaxis.set_major_locator(MultipleLocator(0.02))
+        ax.yaxis.set_major_formatter("{x:.2f}")
+        ax.set_title(digitos(k), fontsize=10)
+        ax.grid()
+    ejes[0].set_ylabel("Macro-$F_1$")
+    ejes[1].set_xlabel("Nombres de entrenamiento (millones)")
+    fig.tight_layout(w_pad=1)
+    fig.legend(*ejes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=3, frameon=False)
+    guardar(fig, "tamanos")
+
+
 def figura_curva(r):
     fig, ax = plt.subplots(figsize=(5.6, 3.4))
     for k, color in zip(NIVELES, SERIES):
@@ -150,6 +176,18 @@ def tablas(r):
             filas.append([NOMBRES[m], rf"\textbf{{{macro}}}" if r["seleccion"][str(k)] == m else macro,
                           f"[{a:.3f}, {b:.3f}]", f"{p['exactitud_balanceada']:.3f}", pct(p["exactitud"]), pct(p["top3"])])
     tabla("modelos", "lrcrrr", ["Modelo", "Macro-$F_1$", "IC 95\\,\\%", "Ex. balanceada", "Exactitud", "Top 3"], filas)
+
+    filas = []
+    for k in NIVELES:
+        filas += [r"\addlinespace"] if k > 1 else []
+        filas.append(rf"\multicolumn{{6}}{{l}}{{\textit{{{digitos(k)}}}}} \\")
+        ng = next(f for f in r["modelos"] if f["nivel"] == k and f["modelo"] == "ngramas")
+        for f in [f for f in r["tamanos"] if f["nivel"] == k] + [{**ng, "nombres": r["particion"]["entrenamiento"]}]:
+            p = f["prueba"]
+            a, b = p["ic_macro_f1"]
+            filas.append([NOMBRES[f["modelo"]], num(f["nombres"]), f"{p['macro_f1']:.3f}", f"[{a:.3f}, {b:.3f}]",
+                          f"{p['exactitud_balanceada']:.3f}", pct(p["exactitud"])])
+    tabla("tamanos", "lrrcrr", ["Modelo", "Nombres", "Macro-$F_1$", "IC 95\\,\\%", "Ex. balanceada", "Exactitud"], filas)
 
     tabla("comunes", "P{8cm}rrr", ["Nombre", "Negocios", "Código", "Certeza"],
           [[tex(f["nombre"]), num(f["n"]), f["principales"][0]["codigo"], pct(f["certeza"])]
@@ -209,6 +247,10 @@ def cifras(r):
                   f"ConLeyenda{n}": pct(r["leyenda"][str(k)]["con_leyenda"]),
                   f"SinLeyenda{n}": pct(r["leyenda"][str(k)]["sin_leyenda"]),
                   f"NgramasCompleta{n}": f"{r['ngramas_prueba_completa'][str(k)]['macro_f1']:.3f}"}
+        for modelo in ("beto", "qwen"):
+            t = [f for f in r["tamanos"] if f["nivel"] == k and f["modelo"] == modelo]
+            pares |= {f"{modelo.title()}{i}{n}": f"{f['prueba']['macro_f1']:.3f}"
+                      for i, f in (("Menor", t[0]), ("Mayor", t[-1]))}
         for umbral, u in ((0.5, "Media"), (0.9, "Alta")):
             p = next((p for p in r["curva"][str(k)] if p["umbral"] == umbral), {"cobertura": 0, "exactitud": None})
             pares |= {f"Cobertura{u}{n}": pct(p["cobertura"]), f"Exactitud{u}{n}": pct(p["exactitud"])}
@@ -220,7 +262,8 @@ def main():
     for d in ("figuras", "tablas"):
         (DESTINO / d).mkdir(parents=True, exist_ok=True)
     r = json.loads((RAIZ / "frontend" / "datos" / "resultados.json").read_text(encoding="utf-8"))
-    for f in (figura_desbalance, figura_modelos, figura_curva, figura_certeza, figura_confusion, tablas, cifras):
+    for f in (figura_desbalance, figura_modelos, figura_tamanos, figura_curva, figura_certeza, figura_confusion,
+              tablas, cifras):
         f(r)
     print("->", DESTINO)
 

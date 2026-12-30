@@ -90,6 +90,17 @@ def sin_nombre(base, k, modelo):
     return {n: round(float(np.average(ok[m], weights=w[m])), 4) for n, m in (("con_leyenda", s), ("sin_leyenda", ~s))}
 
 
+def por_tamano(todos):
+    """Desempeno en prueba de Qwen y BETO en cada corrida terminada de ejecutar.py ampliar."""
+    r = []
+    for ruta in MODELOS.glob("ampliado_*/metricas.json"):
+        n = ruta.parent.name.removeprefix("ampliado_")
+        r += [{"nombres": int(n) if n.isdecimal() else todos, "nivel": f["nivel"],
+               "modelo": f["modelo"].removesuffix("_ampliado"), "validacion": f["validacion"], "prueba": f["prueba"]}
+              for f in json.loads(ruta.read_text(encoding="utf-8"))["modelos"] if f["modelo"].endswith("_ampliado")]
+    return sorted(r, key=lambda f: (f["nivel"], f["modelo"], f["nombres"]))
+
+
 def main():
     base = Base()
     titulos = json.loads((RAIZ / "data" / "scian.json").read_text(encoding="utf-8"))
@@ -108,6 +119,7 @@ def main():
         "nombres_por_codigo": {k: nombres_por_codigo(k) for k in NIVELES},
         "codigos": {}, "curva": {}, "confusion": {}, "leyenda": {}, "excluidos": [],
     }
+    r["tamanos"] = por_tamano(r["particion"]["entrenamiento"])
     r["excluidos"] = [f["d3"] for f in filas(f"SELECT DISTINCT d3 FROM {ENT} WHERE NOT entrena_d3 ORDER BY 1")]
     for k in NIVELES:
         modelo = seleccion[str(k)]
