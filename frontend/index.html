@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nn_scian: el giro de un negocio según su nombre</title>
+<title>nn_scian: la actividad económica de un negocio según su nombre</title>
 <meta name="description" content="Modelos de lenguaje que clasifican los negocios del DENUE en el SCIAN a partir de su nombre.">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -11,7 +11,7 @@
 <header class="letrero">
   <div class="ancho">
     <p class="proyecto">nn_scian</p>
-    <h1>¿A qué se dedica un negocio, si solo sabemos su nombre?</h1>
+    <h1>¿Cuál es la actividad económica de un negocio, si solo sabemos su nombre?</h1>
     <p class="entrada">Tres modelos asignan el código SCIAN de 1, 2 y 3 dígitos a los <span data-cifra="establecimientos"></span> establecimientos del DENUE (<span data-cifra="corte"></span>) usando únicamente cómo se llaman.</p>
   </div>
 </header>
@@ -35,12 +35,12 @@
 
   <section id="modelos">
     <h2>Qué modelo acierta más</h2>
-    <p>Las barras miden el macro-F1: el promedio del F1 de todos los códigos, donde pesa igual un código con 60 nombres que uno con 450,000. La línea marca el intervalo de 95 %. Todos se evalúan con los mismos nombres, que ninguno vio al entrenar. Los n-gramas se entrenaron con todos los nombres de entrenamiento; Qwen, BETO y «misma muestra», solo con una parte.</p>
+    <p>Las barras miden el macro-F1: el promedio del F1 de todos los códigos, donde pesa igual un código con 60 nombres que uno con 450,000. La línea marca el intervalo de 95 %. Todos se evalúan con los mismos nombres, que ninguno vio al entrenar; debajo de cada modelo está con cuántos se entrenó. En azul, el elegido: los n-gramas rinden casi igual que Qwen y BETO, y son más ligeros.</p>
     <div class="grupo" data-nivel="modelos"></div>
     <div class="grafica" id="g_modelos"></div>
     <details><summary>Ver tabla</summary><div class="tabla" id="t_modelos"></div></details>
-    <h3 class="aparte">¿Y si Qwen y BETO entrenan con más nombres?</h3>
-    <p>Con un millón de nombres alcanzan a los n-gramas, que usan todos, pero no los superan con claridad: los intervalos de 95 % se traslapan. Los n-gramas siguen siendo el modelo elegido, porque rinden igual y son más ligeros.</p>
+    <h3 class="aparte">Cuánto ayuda entrenar con más nombres</h3>
+    <p>Qwen y BETO se entrenaron con 100,000, 500,000 y un millón de nombres. Con un millón alcanzan a los n-gramas, que usan todos, pero no los superan con claridad: los intervalos de 95 % se traslapan.</p>
     <div class="grafica" id="g_tamanos"></div>
     <details><summary>Ver tabla</summary><div class="tabla" id="t_tamanos"></div></details>
   </section>

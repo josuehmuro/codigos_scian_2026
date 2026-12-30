@@ -1,6 +1,6 @@
 const $ = (s, r = document) => r.querySelector(s);
 const NIVELES = [1, 2, 3];
-const MODELOS = { qwen: "Qwen ajustado + red", beto: "BETO", ngramas: "N-gramas", ngramas_muestra: "N-gramas (misma muestra)" };
+const MODELOS = { qwen: "Qwen ajustado + red", beto: "BETO", ngramas: "N-gramas", ngramas_muestra: "N-gramas (muestra)" };
 const SERIES = ["--serie-1", "--serie-2", "--serie-3"];
 const num = (x) => x.toLocaleString("es-MX");
 const pct = (x, d = 1) => (x == null ? "–" : `${(100 * x).toFixed(d)} %`);
@@ -59,7 +59,7 @@ function conGlobo(e, texto) {
 function dibujarModelos() {
   const k = estado.modelos;
   const filas = R.modelos.filter((f) => f.nivel === k).sort((a, b) => b.prueba.macro_f1 - a.prueba.macro_f1);
-  const angosto = innerWidth < 640, A = angosto ? 380 : 900, izq = angosto ? 0 : 190, alto = angosto ? 58 : 46;
+  const angosto = innerWidth < 640, A = angosto ? 380 : 900, izq = angosto ? 0 : 190, alto = angosto ? 58 : 52;
   const x = (v) => izq + v * (A - izq - 60), H = filas.length * alto + 28;
   const g = svg("svg", { viewBox: `0 0 ${A} ${H}`, role: "img", "aria-label": `Macro-F1 por modelo a ${digitos(k)}` });
   for (const t of [0, 0.25, 0.5, 0.75, 1]) {
@@ -69,20 +69,22 @@ function dibujarModelos() {
   filas.forEach((f, i) => {
     const y = i * alto + (angosto ? 24 : 12), v = f.prueba.macro_f1, [a, b] = f.prueba.ic_macro_f1, w = Math.max(2, x(v) - x(0));
     const elegido = R.seleccion[k] === f.modelo;
-    g.append(svg("text", { x: angosto ? 0 : izq - 12, y: angosto ? y - 8 : y + 15, "text-anchor": angosto ? "start" : "end",
-      class: elegido ? "fuerte" : "" }, MODELOS[f.modelo]));
+    const nombres = `${num(R.entrenados[f.modelo])} nombres`, lado = { x: angosto ? 0 : izq - 12, "text-anchor": angosto ? "start" : "end" };
+    g.append(svg("text", { ...lado, y: angosto ? y - 8 : y + 7, class: elegido ? "fuerte" : "" }, MODELOS[f.modelo] + (angosto ? `, ${nombres}` : "")));
+    if (!angosto) g.append(svg("text", { ...lado, y: y + 24 }, nombres));
     const r = Math.min(4, w / 2);
     g.append(svg("path", { d: `M${x(0)} ${y}h${w - r}q${r} 0 ${r} ${r}v${20 - 2 * r}q0 ${r} ${-r} ${r}h${r - w}z`,
       fill: elegido ? "var(--serie-1)" : "var(--apagado)" }));
     if (b > a) g.append(svg("line", { x1: x(a), x2: x(b), y1: y + 10, y2: y + 10, stroke: "var(--tinta)", "stroke-width": 1.5 }));
     g.append(svg("text", { x: x(Math.max(v, b)) + 8, y: y + 15, class: "fuerte" }, v.toFixed(3)));
     const zona = svg("rect", { x: 0, y: i * alto, width: A, height: alto, fill: "transparent" });
-    conGlobo(zona, `${MODELOS[f.modelo]}: macro-F1 ${v.toFixed(3)} (${a.toFixed(3)} a ${b.toFixed(3)}), exactitud ${pct(f.prueba.exactitud)}, entre los tres primeros ${pct(f.prueba.top3)}`);
+    conGlobo(zona, `${MODELOS[f.modelo]}, ${nombres}: macro-F1 ${v.toFixed(3)} (${a.toFixed(3)} a ${b.toFixed(3)}), exactitud ${pct(f.prueba.exactitud)}, entre los tres primeros ${pct(f.prueba.top3)}`);
     g.append(zona);
   });
   $("#g_modelos").replaceChildren(g);
   const c = (t, a, f = pct) => ({ t, n: true, v: (r) => f(r.prueba[a]) });
   tabla($("#t_modelos"), [{ t: "Modelo", v: (r) => MODELOS[r.modelo] + (R.seleccion[k] === r.modelo ? " (elegido)" : "") },
+    { t: "Nombres", n: true, v: (r) => num(R.entrenados[r.modelo]) },
     c("Macro-F1", "macro_f1", (v) => v.toFixed(3)), c("Exactitud", "exactitud"), c("Exactitud balanceada", "exactitud_balanceada"),
     c("F1 ponderado", "f1_ponderado", (v) => v.toFixed(3)), c("Entre los 3 primeros", "top3")], filas);
 }
@@ -213,14 +215,14 @@ function dibujarNombres() {
 }
 
 function dibujarMetodo() {
-  const p = R.particion, m = R.muestra;
+  const p = R.particion;
   const pasos = [
     ["Datos", `${num(R.base.establecimientos)} establecimientos del DENUE, ${num(R.base.nombres)} nombres distintos una vez quitados acentos, puntuación y la leyenda «SIN NOMBRE», que traen ${num(R.base.sin_nombre)} registros.`],
     ["Partición", `Por nombre: ${num(p.entrenamiento)} para entrenar, ${num(p.validacion)} para validar y ${num(p.prueba)} para probar. Un nombre repetido queda siempre en un solo grupo.`],
-    ["N-gramas", "Clasificador lineal sobre fragmentos de 2 a 4 letras y palabras. Se entrena con todos los nombres de entrenamiento; «misma muestra» es el mismo modelo con solo los nombres que ven Qwen y BETO."],
-    ["Qwen ajustado", `Qwen3-Embedding-0.6B con ajuste fino LoRA; una red neuronal en PyTorch por número de dígitos clasifica sus vectores. Usa una muestra de ${num(m.entrenamiento)} nombres.`],
+    ["N-gramas", "Clasificador lineal sobre fragmentos de 2 a 4 letras y palabras. Se entrena con todos los nombres de entrenamiento; «muestra» es el mismo modelo con menos nombres."],
+    ["Qwen ajustado", `Qwen3-Embedding-0.6B con ajuste fino LoRA; una red neuronal en PyTorch por número de dígitos clasifica sus vectores. Usa una muestra de ${num(R.entrenados.qwen)} nombres.`],
     ["BETO", "BERT en español con ajuste fino completo, con la misma muestra que Qwen."],
-    ["Desbalance", "La muestra da más lugar a los códigos raros, el entrenamiento les da más peso y los modelos se eligen por macro-F1. Las métricas se expanden a la población."],
+    ["Desbalance", "La muestra da más lugar a los códigos raros, el entrenamiento les da más peso y la métrica principal es el macro-F1. Las métricas se expanden a la población."],
     ["Excluidos", `Los códigos ${R.excluidos.join(", ")} tienen menos de 50 nombres y no se predicen a 3 dígitos.`],
   ];
   $("#pasos").replaceChildren(...pasos.flatMap(([t, d]) => [crear("dt", {}, t), crear("dd", {}, d)]));
@@ -230,7 +232,7 @@ async function prepararConsulta() {
   const salud = await fetch("/api/salud").then((r) => r.json());
   $("#probar").hidden = false;
   botones($("#digitos"), estado.consulta, (k) => { estado.consulta = k; if ($("#nombre").value.trim()) enviar(); });
-  $("#modelo").replaceChildren(crear("option", { value: "auto" }, "El mejor para esos dígitos"),
+  $("#modelo").replaceChildren(crear("option", { value: "auto" }, "El elegido"),
     ...salud.modelos.map((m) => crear("option", { value: m }, MODELOS[m])));
   $("#modelo").addEventListener("change", () => $("#nombre").value.trim() && enviar());
   $("#consulta").addEventListener("submit", (ev) => { ev.preventDefault(); enviar(); });

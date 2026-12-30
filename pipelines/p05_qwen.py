@@ -49,6 +49,7 @@ def main():
 
     m.base.save_pretrained(destino / "lora")  # pocos MB: resguardo por si falla el guardado completo
     m.base.merge_and_unload().half().save_pretrained(destino)
+    (destino / "model.safetensors").chmod(0o644)  # safetensors solo deja leerlo a quien lo creo; la API de Docker corre con otro usuario
     m.tokenizador.save_pretrained(destino)
     (destino / "ajuste.json").write_text(json.dumps(
         {**cfg, "nombres": len(d.nombres), "minutos": minutos, "dispositivo": disp,

@@ -65,5 +65,6 @@ ampliado:
   punto_cada: 1000   # pasos entre puntos de control
 
 resultados:
+  elegido: ngramas   # empata con Qwen y BETO y es mas ligero; null elige por validacion en cada nivel
   # Solo se publican nombres compartidos por al menos estos establecimientos (hay nombres de personas).
   min_establecimientos: 20

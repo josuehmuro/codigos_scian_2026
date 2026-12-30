@@ -1,15 +1,16 @@
-"""Compara los modelos en la misma muestra de prueba y elige uno por nivel segun validacion."""
+"""Compara los modelos en la misma muestra de prueba y elige uno por nivel: el de config.yaml o el mejor en validacion."""
 import json
 
 import numpy as np
 
-from nn_scian.configuracion import LOGITS, LOGITS_EN_USO, MODELOS, NIVELES, NOMBRES, SEMILLA
+from nn_scian.configuracion import CFG, LOGITS, LOGITS_EN_USO, MODELOS, NIVELES, NOMBRES, SEMILLA
 from nn_scian.datos import Base
 from nn_scian.metricas import resumen
 from nn_scian.muestras import muestra
 
 SERVIDOS = ("ngramas", "beto", "qwen") + (("beto_ampliado", "qwen_ampliado") if NOMBRES else ())
 MODELOS_COMPARADOS = ("ngramas_muestra", *SERVIDOS)
+ELEGIDO = None if NOMBRES else CFG["resultados"]["elegido"]
 REMUESTREOS = 200
 
 
@@ -47,8 +48,8 @@ def main():
             tabla.append(fila)
             print(k, f"{modelo:15}", {a: round(v, 3) for a, v in fila["prueba"].items() if a != "ic_macro_f1"},
                   [round(v, 3) for v in fila["prueba"]["ic_macro_f1"]], flush=True)
-        seleccion[k] = max((f for f in tabla if f["nivel"] == k and f["modelo"] in SERVIDOS),
-                           key=lambda f: f["validacion"]["macro_f1"])["modelo"]
+        seleccion[k] = ELEGIDO or max((f for f in tabla if f["nivel"] == k and f["modelo"] in SERVIDOS),
+                                      key=lambda f: f["validacion"]["macro_f1"])["modelo"]
 
     filas = base.particion["prueba"]
     completa = {k: resumen(base.y[k][filas], logits(base, "ngramas", k, "prueba", filas), base.peso[filas])

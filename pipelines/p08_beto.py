@@ -37,6 +37,7 @@ def main():
             punto, CFG["ampliado"]["punto_cada"])
     minutos = round((time.time() - inicio) / 60, 1)
     m.base.save_pretrained(destino)
+    (destino / "model.safetensors").chmod(0o644)  # safetensors solo deja leerlo a quien lo creo; la API de Docker corre con otro usuario
     m.tokenizador.save_pretrained(destino)
     torch.save(m.salidas.state_dict(), destino / "salidas.pt")
     (destino / "ajuste.json").write_text(json.dumps(

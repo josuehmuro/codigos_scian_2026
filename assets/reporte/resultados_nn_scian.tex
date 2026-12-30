@@ -59,7 +59,7 @@ con $P_c$ la precisión y $R_c$ la exhaustividad del código $c$. En el entrenam
 \begin{itemize}
   \item \textbf{N-gramas.} Clasificador lineal de rango bajo sobre fragmentos de 2 a 4 letras y palabras, con todos los nombres de entrenamiento.
   \item \textbf{BETO.} BERT en español con ajuste fino completo, con \cNombresBeto{} nombres.
-  \item \textbf{Qwen ajustado + red.} Representaciones vectoriales de \texttt{Qwen3-Embedding-0.6B} con ajuste fino LoRA (\cNombresQwen{} nombres) y, sobre ellas, una red neuronal en PyTorch para cada nivel (\cMuestraEnt{} nombres).
+  \item \textbf{Qwen ajustado + red.} Representaciones vectoriales de \texttt{Qwen3-Embedding-0.6B} con ajuste fino LoRA y, sobre ellas, una red neuronal en PyTorch para cada nivel, con \cNombresQwen{} nombres.
 \end{itemize}
 
 Qwen y BETO usan una muestra estratificada por código de tres dígitos, con cuota proporcional a $\sqrt{n_c}$, por límites de cómputo. Los hiperparámetros de los n-gramas (\cPruebasNgramas{} pruebas) y de las redes (\cPruebasRed{} por nivel) se buscaron con \texttt{hyperopt}, maximizando el macro-$F_1$ de validación; los de los dos ajustes finos se fijaron de antemano. Las tablas \ref{tab:hiper_ngramas} y \ref{tab:hiper_red} muestran los valores elegidos.
@@ -80,7 +80,7 @@ Qwen y BETO usan una muestra estratificada por código de tres dígitos, con cuo
 
 \subsection{Comparación de modelos}
 
-Los modelos se comparan con los mismos \cMuestraPru{} nombres de prueba. La muestra es estratificada y cada nombre se expande a la población, por lo que las métricas representan a todo el conjunto de prueba. El modelo de cada nivel se elige con el macro-$F_1$ de validación; aquí se reporta el de prueba.
+Los modelos se comparan con los mismos \cMuestraPru{} nombres de prueba. La muestra es estratificada y cada nombre se expande a la población, por lo que las métricas representan a todo el conjunto de prueba. Los n-gramas se muestran además con una muestra de \cMuestraEnt{} nombres, para ver cuánto influye la cantidad de datos.
 
 \begin{figure}[H]
   \centering
@@ -90,7 +90,7 @@ Los modelos se comparan con los mismos \cMuestraPru{} nombres de prueba. La mues
 \end{figure}
 
 \begin{table}[!htbp]
-  \centering\small
+  \centering\small\setlength{\tabcolsep}{4pt}
   \caption{Desempeño en prueba. En negritas, el modelo elegido en cada nivel.}
   \label{tab:modelos}
   \input{tablas/modelos}
@@ -99,16 +99,18 @@ Los modelos se comparan con los mismos \cMuestraPru{} nombres de prueba. La mues
 De la tabla \ref{tab:modelos} se observa lo siguiente:
 
 \begin{enumerate}
-  \item[1)] Los n-gramas entrenados con todos los nombres son el mejor modelo en los tres niveles, con macro-$F_1$ de \cMacroUno, \cMacroDos{} y \cMacroTres. Aciertan el código de tres dígitos en \cExactitudTres{} de los nombres, y en \cTopTresTres{} el código correcto está entre las tres primeras opciones.
-  \item[2)] Con la misma muestra de \cMuestraEnt{} nombres el orden se invierte: Qwen supera a los n-gramas en macro-$F_1$ en los tres niveles, y BETO lo hace con claridad a tres dígitos. La ventaja de los n-gramas viene de la cantidad de datos, no del tipo de modelo.
+  \item[1)] Los n-gramas con todos los nombres, y Qwen y BETO con un millón, rinden casi igual. A tres dígitos su macro-$F_1$ es \cMacroTres, \cQwenMayorTres{} y \cBetoMayorTres, y en los tres niveles los intervalos de Qwen y BETO se traslapan con el de los n-gramas.
+  \item[2)] Los n-gramas aciertan el código de tres dígitos en \cExactitudTres{} de los nombres, y en \cTopTresTres{} el código correcto está entre las tres primeras opciones.
   \item[3)] BETO tiene la mayor exactitud balanceada, es decir, recupera mejor los códigos raros, a cambio de asignarlos de más.
 \end{enumerate}
 
+El macro-$F_1$ de validación es mayor en Qwen a un dígito, en los n-gramas a dos y en BETO a tres. Como en prueba las diferencias no son claras, se eligen los n-gramas en los tres niveles, que son más ligeros. El resto del reporte se refiere a ellos.
+
 \subsection{Cantidad de nombres de entrenamiento}
 
-Para saber si Qwen y BETO alcanzan a los n-gramas con más datos, se entrenaron con 120{,}000, 500{,}000 y 1{,}000{,}000 de nombres en una tarjeta gráfica NVIDIA. Las tres corridas usan la misma configuración, distinta de la anterior, por lo que sus cifras con 120{,}000 nombres no son idénticas a las de la tabla \ref{tab:modelos}.
+Qwen y BETO se entrenaron con 100{,}000, 500{,}000 y 1{,}000{,}000 de nombres, con la misma configuración, para medir cuánto ayudan más datos. La tabla \ref{tab:modelos} usa la última corrida.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{tamanos}
   \caption{Macro-$F_1$ en prueba según los nombres de entrenamiento, con intervalos de 95\,\%.}
@@ -125,12 +127,10 @@ Para saber si Qwen y BETO alcanzan a los n-gramas con más datos, se entrenaron 
 De la figura \ref{fig:tamanos} y la tabla \ref{tab:tamanos} se observa lo siguiente:
 
 \begin{enumerate}
-  \item[1)] Más nombres mejoran a los dos modelos. A tres dígitos, al pasar de 120{,}000 a 1{,}000{,}000, el macro-$F_1$ de BETO sube de \cBetoMenorTres{} a \cBetoMayorTres{} y el de Qwen, de \cQwenMenorTres{} a \cQwenMayorTres.
+  \item[1)] Más nombres mejoran a los dos modelos. A tres dígitos, al pasar de 100{,}000 a 1{,}000{,}000, el macro-$F_1$ de BETO sube de \cBetoMenorTres{} a \cBetoMayorTres{} y el de Qwen, de \cQwenMenorTres{} a \cQwenMayorTres.
   \item[2)] La mayor parte de la mejora ocurre antes de los 500{,}000 nombres. De ahí al millón todavía suben, entre 0.006 y 0.015 según el modelo y el nivel.
-  \item[3)] Con un millón de nombres ambos alcanzan a los n-gramas, pero no los superan con claridad, pues los intervalos se traslapan en los tres niveles.
+  \item[3)] Con pocos nombres, Qwen y BETO superan a los n-gramas a tres dígitos: con 100{,}000 obtienen \cQwenMenorTres{} y \cBetoMenorTres, y los n-gramas, con \cMuestraEnt, \cNgramasMuestraTres. A este nivel, el resultado depende más de la cantidad de nombres que del tipo de modelo.
 \end{enumerate}
-
-Con un millón de nombres, el macro-$F_1$ de validación elegiría a Qwen a un dígito, a los n-gramas a dos y a BETO a tres. Como en prueba las diferencias no son claras, se conservan los n-gramas en los tres niveles, que son más ligeros. El resto del reporte se refiere a ellos.
 
 \subsection{Certeza por código}
 
@@ -234,7 +234,7 @@ El nombre basta para asignar el primer dígito en \cExactitudUno{} de los casos 
 Hay tres limitaciones importantes:
 
 \begin{enumerate}
-  \item[1)] Qwen y BETO se entrenaron con un máximo de 1{,}000{,}000 de los \cEntrenamiento{} nombres disponibles, y sus hiperparámetros de ajuste fino no se buscaron.
+  \item[1)] Qwen y BETO se entrenaron con \cNombresQwen{} de los \cEntrenamiento{} nombres disponibles, y sus hiperparámetros de ajuste fino no se buscaron.
   \item[2)] El código del DENUE se toma como verdadero, por lo que sus errores de captura cuentan como errores del modelo.
   \item[3)] El SCIAN no define un nivel de un dígito; ese nivel agrupa sectores solo por su numeración.
 \end{enumerate}

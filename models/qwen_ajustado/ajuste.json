@@ -1,24 +1,36 @@
 {
  "modelo": "Qwen/Qwen3-Embedding-0.6B",
- "nombres": 119964,
+ "nombres": 999982,
  "capas": 14,
  "rango": 16,
  "epocas": 1,
- "lote": 64,
+ "lote": 256,
  "lr": 0.0002,
  "lr_salidas": 0.001,
  "beta": 0.5,
- "dispositivo": "xpu",
- "minutos": 32.2,
+ "minutos": 14.4,
+ "dispositivo": "cuda",
  "validacion_salidas_lineales": {
   "1": {
-   "macro_f1": 0.744
+   "macro_f1": 0.7815849625860022,
+   "exactitud_balanceada": 0.818466769704665,
+   "exactitud": 0.8500883361279353,
+   "f1_ponderado": 0.8511129969200033,
+   "top3": 0.9706977605819702
   },
   "2": {
-   "macro_f1": 0.651
+   "macro_f1": 0.6908710396031887,
+   "exactitud_balanceada": 0.7332166083810904,
+   "exactitud": 0.8153777442279899,
+   "f1_ponderado": 0.8194030215931947,
+   "top3": 0.939380943775177
   },
   "3": {
-   "macro_f1": 0.507
+   "macro_f1": 0.5393626429817412,
+   "exactitud_balanceada": 0.5739764683828177,
+   "exactitud": 0.7682773246236055,
+   "f1_ponderado": 0.7748598400179799,
+   "top3": 0.8979918360710144
   }
  }
 }

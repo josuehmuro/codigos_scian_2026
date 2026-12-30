@@ -79,7 +79,7 @@ class Clasificador:
         return [m for m, (archivos, _) in CARGA.items() if all((MODELOS / a).exists() for a in archivos)]
 
     def elegir(self, k):
-        """El mejor modelo del nivel segun validacion; si no esta en disco, el primero disponible."""
+        """El modelo elegido por p09 para el nivel; si no esta en disco, el primero disponible."""
         disponibles = self.disponibles()
         return self.seleccion[k] if self.seleccion.get(k) in disponibles else next(iter(disponibles), None)
 

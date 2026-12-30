@@ -1,13 +1,13 @@
 {
  "modelo": "dccuchile/bert-base-spanish-wwm-uncased",
  "epocas": 2,
- "lote": 64,
+ "lote": 256,
  "lr": 5e-05,
  "lr_salidas": 0.001,
  "beta": 0.5,
- "nombres": 119964,
- "minutos": 55.3,
- "dispositivo": "xpu",
+ "nombres": 999982,
+ "minutos": 11.1,
+ "dispositivo": "cuda",
  "clases": {
   "1": [
    "1",

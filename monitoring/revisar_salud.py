@@ -18,7 +18,8 @@ def pedir(ruta, cuerpo=None):
 
 
 pedir("/datos/resultados.json")
-print(pedir("/api/salud"))
-for k in (1, 2, 3):
-    d = pedir("/api/predecir", {"nombres": ["TAQUERIA EL PRIMO"], "digitos": k})
+salud = pedir("/api/salud")
+print(salud)
+for opciones in [{"digitos": k} for k in (1, 2, 3)] + [{"modelo": m} for m in salud["modelos"]]:
+    d = pedir("/api/predecir", {"nombres": ["TAQUERIA EL PRIMO"], **opciones})
     print(" ", d["modelo"], [(p["codigo"], p["probabilidad"]) for p in d["resultados"][0]["predicciones"]])

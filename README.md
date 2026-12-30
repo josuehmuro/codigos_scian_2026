@@ -39,6 +39,12 @@ uv run --no-project scripts/ejecutar.py ampliar --nombres 500000   # o: --nombre
 
 Para una GPU NVIDIA. Entrena Qwen y BETO, y los compara con los modelos en uso sin tocarlos. Si se interrumpe, la misma orden continúa donde iba. Para empezar de cero, borrar las carpetas `ampliado_N` de `models/` y `data/procesado/`. Lote y puntos de control: `ampliado` en `config/config.yaml`. Después, `resultados --desde 10` agrega las corridas terminadas a la página y al reporte.
 
+```bash
+uv run --no-project scripts/ejecutar.py usar --nombres 1000000
+```
+
+Pone en `models/` los Qwen y BETO de esa corrida, rehace los resultados y guarda los que estaban en `models/anterior/`. Con Docker, después: `docker compose -f deployment/docker-compose.yml up -d --build --force-recreate --wait`.
+
 ## Copiar a otro equipo
 
 `uv run --no-project scripts/ejecutar.py paquete` genera `nn_scian.zip` con todo menos `.venv` y las bases. En el otro equipo, `datos` las reconstruye y comprueba que sean las que entrenaron los modelos. La página no necesita las bases.
@@ -59,7 +65,7 @@ curl -X POST localhost:6050/api/predecir -H "Content-Type: application/json" \
   -d '{"nombres": ["TAQUERIA EL PRIMO"], "digitos": 3, "modelo": "auto"}'
 ```
 
-`digitos`: 1, 2 o 3. `modelo`: `auto` (el mejor para esos dígitos), `ngramas`, `beto` o `qwen`.
+`digitos`: 1, 2 o 3. `modelo`: `auto` (el elegido, `resultados.elegido` en `config/config.yaml`), `ngramas`, `beto` o `qwen`.
 
 ## GitHub Pages
 

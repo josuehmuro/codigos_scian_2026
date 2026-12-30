@@ -101,6 +101,13 @@ def por_tamano(todos):
     return sorted(r, key=lambda f: (f["nivel"], f["modelo"], f["nombres"]))
 
 
+def entrenados(r):
+    """Cuantos nombres de entrenamiento uso cada modelo."""
+    ajuste = {m: json.loads((MODELOS / c / "ajuste.json").read_text(encoding="utf-8"))["nombres"]
+              for m, c in (("beto", "beto"), ("qwen", "qwen_ajustado"))}
+    return {"ngramas": r["particion"]["entrenamiento"], "ngramas_muestra": r["muestra"]["entrenamiento"], **ajuste}
+
+
 def main():
     base = Base()
     titulos = json.loads((RAIZ / "data" / "scian.json").read_text(encoding="utf-8"))
@@ -119,6 +126,7 @@ def main():
         "nombres_por_codigo": {k: nombres_por_codigo(k) for k in NIVELES},
         "codigos": {}, "curva": {}, "confusion": {}, "leyenda": {}, "excluidos": [],
     }
+    r["entrenados"] = entrenados(r)
     r["tamanos"] = por_tamano(r["particion"]["entrenamiento"])
     r["excluidos"] = [f["d3"] for f in filas(f"SELECT DISTINCT d3 FROM {ENT} WHERE NOT entrena_d3 ORDER BY 1")]
     for k in NIVELES:

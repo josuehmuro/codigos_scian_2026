@@ -16,3 +16,5 @@ models/**/special_tokens_map.json
 *.fdb_latexmk
 *.synctex.gz
 nn_scian.zip
+models/anterior/
+models/nuevo/

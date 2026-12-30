@@ -14,7 +14,7 @@ from matplotlib.ticker import MultipleLocator
 from nn_scian.configuracion import CFG, MODELOS, NIVELES, RAIZ
 
 DESTINO = RAIZ / "assets" / "reporte"
-NOMBRES = {"ngramas_muestra": "N-gramas (misma muestra)", "ngramas": "N-gramas",
+NOMBRES = {"ngramas_muestra": "N-gramas (muestra)", "ngramas": "N-gramas",
            "beto": "BETO", "qwen": "Qwen ajustado + red"}
 SERIES = ("#257de0", "#f47230", "#00b894")
 AZULES = LinearSegmentedColormap.from_list("azules", ["#ffffff", "#cce3fd", "#6aabf1", "#257de0", "#0e3d7e"])
@@ -74,7 +74,7 @@ def figura_desbalance(r):
 
 
 def figura_modelos(r):
-    fig, ejes = plt.subplots(1, 3, figsize=(6.4, 2.1), sharey=True)
+    fig, ejes = plt.subplots(1, 3, figsize=(6.4, 2.5), sharey=True)
     orden = ["ngramas_muestra", "ngramas", "beto", "qwen"]
     for ax, k in zip(ejes, NIVELES):
         for i, m in enumerate(orden):
@@ -83,11 +83,11 @@ def figura_modelos(r):
             elegido = r["seleccion"][str(k)] == m
             ax.plot([a, b], [i, i], color="#5c5f66", lw=1.5, zorder=2)
             ax.plot(f["macro_f1"], i, "o", ms=8, color=SERIES[0] if elegido else "#9aa2ac", mec="white", zorder=3)
-            ax.text(max(b, f["macro_f1"]) + 0.05, i, f"{f['macro_f1']:.2f}", va="center", fontsize=8.5)
+            ax.text(max(b, f["macro_f1"]) + 0.05, i, f"{f['macro_f1']:.3f}", va="center", fontsize=8.5)
         ax.set_xlim(-0.03, 1.12)
         ax.set_ylim(-0.6, len(orden) - 0.4)
         ax.set_xticks([0, 0.5, 1])
-        ax.set_yticks(range(len(orden)), [NOMBRES[m] for m in orden])
+        ax.set_yticks(range(len(orden)), [f"{NOMBRES[m]}\n{r['entrenados'][m]:,} nombres" for m in orden], fontsize=9)
         ax.tick_params(axis="y", length=0)
         ax.set_title(digitos(k), fontsize=10)
         ax.grid(axis="x")
@@ -168,14 +168,15 @@ def tablas(r):
     filas = []
     for k in NIVELES:
         filas += [r"\addlinespace"] if k > 1 else []
-        filas.append(rf"\multicolumn{{6}}{{l}}{{\textit{{{digitos(k)}}}}} \\")
+        filas.append(rf"\multicolumn{{7}}{{l}}{{\textit{{{digitos(k)}}}}} \\")
         for m in ("ngramas_muestra", "ngramas", "beto", "qwen"):
             p = next(f for f in r["modelos"] if f["nivel"] == k and f["modelo"] == m)["prueba"]
             a, b = p["ic_macro_f1"]
             macro = f"{p['macro_f1']:.3f}"
-            filas.append([NOMBRES[m], rf"\textbf{{{macro}}}" if r["seleccion"][str(k)] == m else macro,
+            filas.append([NOMBRES[m], num(r["entrenados"][m]),
+                          rf"\textbf{{{macro}}}" if r["seleccion"][str(k)] == m else macro,
                           f"[{a:.3f}, {b:.3f}]", f"{p['exactitud_balanceada']:.3f}", pct(p["exactitud"]), pct(p["top3"])])
-    tabla("modelos", "lrcrrr", ["Modelo", "Macro-$F_1$", "IC 95\\,\\%", "Ex. balanceada", "Exactitud", "Top 3"], filas)
+    tabla("modelos", "lrrcrrr", ["Modelo", "Nombres", "Macro-$F_1$", "IC 95\\,\\%", "Ex. balanceada", "Exactitud", "Top 3"], filas)
 
     filas = []
     for k in NIVELES:
@@ -247,6 +248,8 @@ def cifras(r):
                   f"ConLeyenda{n}": pct(r["leyenda"][str(k)]["con_leyenda"]),
                   f"SinLeyenda{n}": pct(r["leyenda"][str(k)]["sin_leyenda"]),
                   f"NgramasCompleta{n}": f"{r['ngramas_prueba_completa'][str(k)]['macro_f1']:.3f}"}
+        muestra = next(f for f in r["modelos"] if f["nivel"] == k and f["modelo"] == "ngramas_muestra")["prueba"]
+        pares |= {f"NgramasMuestra{n}": f"{muestra['macro_f1']:.3f}"}
         for modelo in ("beto", "qwen"):
             t = [f for f in r["tamanos"] if f["nivel"] == k and f["modelo"] == modelo]
             pares |= {f"{modelo.title()}{i}{n}": f"{f['prueba']['macro_f1']:.3f}"
