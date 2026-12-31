@@ -190,7 +190,7 @@ def tablas(r):
                           f"{p['exactitud_balanceada']:.3f}", pct(p["exactitud"])])
     tabla("tamanos", "lrrcrr", ["Modelo", "Nombres", "Macro-$F_1$", "IC 95\\,\\%", "Ex. balanceada", "Exactitud"], filas)
 
-    tabla("comunes", "P{8cm}rrr", ["Nombre", "Negocios", "Código", "Certeza"],
+    tabla("comunes", "P{9.5cm}rrr", ["Nombre", "Negocios", "Código", "Certeza"],
           [[tex(f["nombre"]), num(f["n"]), f["principales"][0]["codigo"], pct(f["certeza"])]
            for f in r["nombres"]["comunes"][:15]])
     tabla("ambiguos", "lrrl", ["Nombre", "Negocios", "Códigos", "Principales"],
@@ -206,13 +206,13 @@ def tablas(r):
                 f"{f['f1']:.2f}", pct(f["precision"], 0), pct(f["certeza"], 0),
                 "--" if not f["certeza"] or not f["precision"] else f"{f['certeza'] / f['precision']:.2f}"]
     cab = ["Código", "Nombre", "Negocios", "$F_1$", "Precisión", "Certeza", "Razón"]
-    tabla("codigos_1", "lP{5.4cm}rrrrr", cab, [fila(f) for f in r["codigos"]["1"]])
+    tabla("codigos_1", "lP{7cm}rrrrr", cab, [fila(f) for f in r["codigos"]["1"]])
     confiables = sorted((f for f in r["codigos"]["3"] if f["muestra"] >= 30), key=lambda f: -f["f1"])
-    tabla("codigos_3", "lP{5.4cm}rrrrr", cab,
+    tabla("codigos_3", "lP{7cm}rrrrr", cab,
           [fila(f) for f in confiables[:8]] + [r"\midrule"] + [fila(f) for f in confiables[-8:]])
     vistos = sorted(r["codigos"]["2"], key=lambda f: -f["establecimientos"])
     por = r["nombres_por_codigo"]["2"]
-    tabla("nombres_codigo", "lP{12.2cm}", ["Código", "Nombres más comunes"],
+    tabla("nombres_codigo", "lP{14.2cm}", ["Código", "Nombres más comunes"],
           [[f["codigo"], ", ".join(tex(n["nombre"]) for n in por[f["codigo"]][:4])] for f in vistos if por.get(f["codigo"])])
 
     ng = json.loads((MODELOS / "ngramas" / "hiperparametros.json").read_text(encoding="utf-8"))
